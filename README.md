@@ -14,6 +14,18 @@ server, không gửi secret đi đâu cả.
 Toàn bộ phép tính HMAC‑SHA1 / RFC 6238 chạy offline trong trình duyệt. Dữ liệu chỉ được lưu vào
 `localStorage` khi bạn tự bật tuỳ chọn **Nhớ secret**.
 
+## Thêm: AI Chat (Aurora AI)
+
+Thư mục [`aichat/`](aichat/) chứa một nền tảng AI Chat độc lập chạy trên **Cloudflare Workers AI**
+(hội thoại có lịch sử, ngữ cảnh nhiều lượt, sidebar quản lý, studio tạo ảnh FLUX, xuất/nhập dữ liệu,
+render Markdown an toàn). Xem hướng dẫn triển khai tại [`aichat/README.md`](aichat/README.md).
+
+```bash
+cd aichat && node scripts/dev-server.mjs   # xem trước tại http://localhost:8080
+```
+
+Ứng dụng 2FA bên dưới **không phụ thuộc** vào phần này và vẫn là một tệp `index.html` chạy offline.
+
 ## Sao lưu (Backup)
 
 Mở mục **03 / SAO LƯU & KHÔI PHỤC** → panel bên trái, hoặc bấm nút **⤓ Sao lưu** trên thanh công cụ.

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aurora AI · Chat &amp; Tạo ảnh</title>
+  <meta name="description"
+    content="Nền tảng AI Chat trên Cloudflare Workers AI: lịch sử hội thoại, ngữ cảnh nhiều lượt, tạo ảnh FLUX, xuất hội thoại.">
+  <meta name="theme-color" content="#0a0912">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M16 7l2.4 5.6L24 15l-5.6 2.4L16 23l-2.4-5.6L8 15l5.6-2.4z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="app">
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="sidebar" id="sidebar" aria-label="Danh sách hội thoại">
+      <div class="sidebar-head">
+        <a class="logo" href="#" id="logoHome" aria-label="Về trang chủ">
+          <div class="logo-mark" aria-hidden="true">AI</div>
+          <div class="logo-text">
+            <b>Aurora AI</b>
+            <span>Workers AI</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary" id="newChatBtn" title="Tạo hội thoại mới (Ctrl+Shift+O)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Cuộc trò chuyện mới
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input type="search" id="convSearch" placeholder="Tìm hội thoại…" autocomplete="off" aria-label="Tìm hội thoại">
+        </div>
+      </div>
+
+      <div class="conv-list" id="convList" role="listbox" aria-label="Các cuộc trò chuyện"></div>
+
+      <div class="sidebar-foot">
+        <button class="side-item" id="openStudioBtn">
+          <span class="si-ico" aria-hidden="true">🎨</span> Studio tạo ảnh
+          <span class="si-badge" id="galleryCount">0</span>
+        </button>
+        <button class="side-item" id="openSettingsBtn">
+          <span class="si-ico" aria-hidden="true">⚙️</span> Cài đặt AI
+        </button>
+        <button class="side-item" id="toggleThemeBtn">
+          <span class="si-ico" id="themeIco" aria-hidden="true">🌙</span> <span id="themeLabel">Giao diện tối</span>
+        </button>
+        <button class="side-item" id="importBtn">
+          <span class="si-ico" aria-hidden="true">⤒</span> Nhập dữ liệu
+        </button>
+        <button class="side-item" id="exportAllBtn">
+          <span class="si-ico" aria-hidden="true">⤓</span> Xuất toàn bộ
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN ================= -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="sidebarToggle" aria-label="Mở danh sách hội thoại">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="topbar-title">
+          <h1 id="threadTitle">Cuộc trò chuyện mới</h1>
+          <div class="meta">
+            <span class="dot" id="statusDot"></span>
+            <span id="threadMeta">Sẵn sàng</span>
+          </div>
+        </div>
+
+        <div class="topbar-tools">
+          <select class="pill-select" id="modelSelect" aria-label="Chọn mô hình AI" title="Mô hình AI"></select>
+          <button class="icon-btn" id="shareBtn" title="Xuất hội thoại" aria-label="Xuất hội thoại">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+              <path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="studioTopBtn" title="Studio tạo ảnh" aria-label="Studio tạo ảnh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.6" />
+              <path d="M21 15l-5-5L5 21" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="settingsTopBtn" title="Cài đặt AI" aria-label="Cài đặt AI">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.26.6.85 1 1.5 1H21a2 2 0 1 1 0 4h-.1c-.65 0-1.24.4-1.5 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ---------- VIEW: CHAT ---------- -->
+      <section class="view active" id="chatView" aria-label="Hội thoại">
+        <div class="thread" id="thread" role="log" aria-live="polite" aria-relevant="additions text">
+          <div class="thread-inner" id="threadInner"></div>
+        </div>
+
+        <div class="composer-area">
+          <form class="composer" id="composer" autocomplete="off">
+            <textarea id="promptInput" rows="1" placeholder="Nhắn cho AI… (Enter để gửi, Shift+Enter xuống dòng)"
+              aria-label="Nội dung tin nhắn" maxlength="12000"></textarea>
+            <div class="composer-tools">
+              <button type="button" class="icon-btn hide-xs" id="quickImageBtn" title="Tạo ảnh từ mô tả này" aria-label="Tạo ảnh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8.5" cy="8.5" r="1.6" />
+                  <path d="M21 15l-5-5L5 21" />
+                </svg>
+              </button>
+              <button type="submit" class="send-btn" id="sendBtn" aria-label="Gửi tin nhắn" title="Gửi (Enter)">
+                <svg id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.5 12h15M12.5 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </form>
+          <div class="composer-foot">
+            <span>AI có thể sai sót — hãy kiểm chứng thông tin quan trọng.</span>
+            <span class="hide-xs"><kbd>Enter</kbd> gửi · <kbd>Shift</kbd>+<kbd>Enter</kbd> xuống dòng · <span class="char-count" id="charCount"></span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- VIEW: IMAGE STUDIO ---------- -->
+      <section class="view" id="studioView" aria-label="Studio tạo ảnh">
+        <div class="studio">
+          <div class="studio-inner">
+            <div class="panel">
+              <h3>🎨 Studio tạo ảnh</h3>
+              <p class="hint">Mô tả càng chi tiết càng tốt: chủ thể, bối cảnh, ánh sáng, phong cách, ống kính.</p>
+
+              <div class="field">
+                <label for="imgPrompt">Mô tả ảnh (prompt)</label>
+                <textarea id="imgPrompt" placeholder="Ví dụ: một ngôi chùa Việt Nam cổ kính trong sương sớm, ánh bình minh xuyên qua tán cây, phong cách điện ảnh, 35mm"></textarea>
+                <div class="chips" id="styleChips">
+                  <button type="button" class="chip" data-style=", phong cách điện ảnh, ánh sáng dịu, 35mm">Điện ảnh</button>
+                  <button type="button" class="chip" data-style=", tranh màu nước mềm mại, giấy canvas">Màu nước</button>
+                  <button type="button" class="chip" data-style=", ảnh 3D isometric sạch sẽ, nền gradient">3D isometric</button>
+                  <button type="button" class="chip" data-style=", flat vector minh hoạ, màu pastel, nền trong">Vector</button>
+                  <button type="button" class="chip" data-style=", ảnh macro chi tiết cao, độ sâu trường ảnh nông">Macro</button>
+                  <button type="button" class="chip" data-style=", cyberpunk neon, mưa đêm, phản chiếu trên đường">Cyberpunk</button>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="imgModel">Mô hình</label>
+                  <select id="imgModel">
+                    <option value="@cf/black-forest-labs/flux-1-schnell">FLUX.1 Schnell (nhanh)</option>
+                    <option value="@cf/stabilityai/stable-diffusion-xl-base-1.0">Stable Diffusion XL</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="imgSteps">Số bước (steps)</label>
+                  <input type="number" id="imgSteps" min="1" max="8" value="4">
+                </div>
+                <div class="field">
+                  <label for="imgSeed">Seed (để trống = ngẫu nhiên)</label>
+                  <input type="number" id="imgSeed" placeholder="ngẫu nhiên">
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-primary" id="generateBtn">✨ Tạo ảnh</button>
+                <button class="btn btn-ghost" id="imgClearBtn">Xoá thư viện</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Thư viện ảnh <span class="si-badge" id="galBadge" style="font-size:11px">0</span></h3>
+              <p class="hint">Ảnh được lưu trên trình duyệt này. Bấm vào ảnh để xem lớn.</p>
+              <div class="gallery" id="gallery"></div>
+              <div class="center-empty" id="galleryEmpty">Chưa có ảnh nào — hãy nhập mô tả và bấm “Tạo ảnh”.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= SETTINGS DRAWER ================= -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="settingsDrawer" aria-label="Cài đặt AI" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>⚙️ Cài đặt AI</h2>
+      <button class="icon-btn" id="closeSettingsBtn" aria-label="Đóng cài đặt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="set-group">
+        <h4>Mô hình &amp; suy luận</h4>
+        <div class="set-row">
+          <div class="lbl">Mô hình chat</div>
+          <select class="pill-select" id="setModel" style="max-width:none;width:100%"></select>
+          <div class="desc" id="setModelDesc">Mô hình mạnh nhất cho câu trả lời chất lượng.</div>
+        </div>
+        <div class="set-row">
+          <div class="lbl">Temperature <span class="val" id="tempVal">0.6</span></div>
+          <input type="range" id="setTemp" min="0" max="2" step="0.1" value="0.6">
+          <div class="desc">Thấp = chính xác, cao = sáng tạo hơn.</div>
+        </div>
+        <div class="set-row">
+          <div class="lbl">Độ dài tối đa <span class="val" id="tokensVal">2048</span></div>
+          <input type="range" id="setTokens" min="256" max="8192" step="256" value="2048">
+          <div class="desc">Số token tối đa của câu trả lời.</div>
+        </div>
+        <div class="set-row">
+          <div class="lbl">Top-p <span class="val" id="topPVal">0.95</span></div>
+          <input type="range" id="setTopP" min="0.1" max="1" step="0.05" value="0.95">
+        </div>
+      </div>
+
+      <div class="set-group">
+        <h4>Ngữ cảnh hội thoại</h4>
+        <div class="set-row">
+          <div class="lbl">Số lượt gửi kèm <span class="val" id="ctxVal">12</span></div>
+          <input type="range" id="setContext" min="2" max="40" step="2" value="12">
+          <div class="desc">Càng nhiều càng nhớ lâu, nhưng tốn token và chậm hơn.</div>
+        </div>
+        <div class="field" style="margin:4px 0 0">
+          <label for="setSystem">System prompt (tính cách trợ lý)</label>
+          <textarea id="setSystem" class="txtarea-mini" placeholder="Bạn là trợ lý AI…"></textarea>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <h4>Trải nghiệm</h4>
+        <label class="switch">
+          <span class="sw-txt"><b>Trả lời dạng stream</b><span>Hiện chữ dần khi AI đang viết</span></span>
+          <input type="checkbox" id="setStream" checked>
+        </label>
+        <label class="switch">
+          <span class="sw-txt"><b>Tự đặt tiêu đề hội thoại</b><span>Dùng AI đặt tên ngắn sau tin nhắn đầu</span></span>
+          <input type="checkbox" id="setAutoTitle" checked>
+        </label>
+        <label class="switch">
+          <span class="sw-txt"><b>Gửi bằng Enter</b><span>Tắt để chỉ gửi bằng nút / Ctrl+Enter</span></span>
+          <input type="checkbox" id="setEnterSend" checked>
+        </label>
+        <label class="switch">
+          <span class="sw-txt"><b>Lưu lịch sử trên máy</b><span>Tắt = chỉ giữ trong phiên hiện tại</span></span>
+          <input type="checkbox" id="setPersist" checked>
+        </label>
+      </div>
+
+      <div class="set-group">
+        <h4>Dữ liệu</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost" id="exportJsonBtn">⤓ Xuất JSON</button>
+          <button class="btn btn-ghost" id="exportMdBtn">⤓ Xuất Markdown</button>
+          <button class="btn btn-danger" id="wipeBtn">Xoá toàn bộ dữ liệu</button>
+        </div>
+        <div class="set-note" id="storageNote">Đang tính dung lượng…</div>
+        <button class="btn btn-subtle" id="resetSettingsBtn" style="justify-content:flex-start">↺ Khôi phục cài đặt mặc định</button>
+      </div>
+
+      <div class="set-group">
+        <h4>Hệ thống</h4>
+        <div class="set-note" id="healthNote">Đang kiểm tra kết nối…</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= MISC ================= -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="Xem ảnh">
+    <button class="icon-btn lightbox-close" id="lightboxClose" aria-label="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+    <img id="lightboxImg" alt="Ảnh được tạo bởi AI">
+  </div>
+
+  <div class="ctx" id="ctxMenu" role="menu"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

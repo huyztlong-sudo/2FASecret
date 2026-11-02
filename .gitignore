@@ -1,0 +1,5 @@
+node_modules/
+.arena/
+.wrangler/
+aichat/dist/
+.DS_Store

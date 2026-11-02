@@ -1,0 +1,17 @@
+{
+  "name": "hcsacc-ai-chat",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nền tảng AI Chat trên Cloudflare Workers AI — lịch sử hội thoại, streaming, tạo ảnh FLUX, embeddings",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "serve": "node scripts/dev-server.mjs",
+    "build:single": "node scripts/build-single.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
