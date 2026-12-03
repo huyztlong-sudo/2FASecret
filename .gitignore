@@ -1,0 +1,6 @@
+.tools/
+julybee-android/build/
+*.keystore
+*.jks
+*.log
+.DS_Store

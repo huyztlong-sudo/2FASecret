@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JulyBee</string>
+    <string name="loading_error_title">Không thể tải JulyBee</string>
+    <string name="loading_error_message">Kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="retry">Thử lại</string>
+    <string name="choose_file">Chọn tệp</string>
+    <string name="close">Đóng</string>
+    <string name="downloading">Đang tải xuống…</string>
+    <string name="download_failed">Không thể tải tệp này</string>
+    <string name="storage_permission_needed">Cần quyền lưu trữ để tải tệp trên Android 9 trở xuống.</string>
+</resources>
